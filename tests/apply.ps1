@@ -35,7 +35,7 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
         '.agents\skills\eli5\SKILL.md',
         '.agents\skills\my-writing-style\SKILL.md',
         '.gemini\GEMINI.md',
-        '.gemini\config\sidecars\portfolio-pr-check\sidecar.json',
+        '.gemini\config\sidecars\monthly-subscription-check\sidecar.json',
         '.claude\CLAUDE.md'
     )
     foreach ($rel in $expected) {
@@ -45,9 +45,6 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
     }
     if (Test-Path -LiteralPath (Join-Path $HomeDir '.agents\skills\tailor-resume')) {
         Fail "$Label`: unselected skill tailor-resume was installed"
-    }
-    if (Test-Path -LiteralPath (Join-Path $HomeDir '.gemini\config\sidecars\weekly-content-ideas')) {
-        Fail "$Label`: unselected sidecar weekly-content-ideas was installed"
     }
 
     if ((Get-Content -Raw (Join-Path $HomeDir '.gemini\config\config.json')) -ne '{"remoteControlHostname":"keep-host"}') {
@@ -90,7 +87,7 @@ try {
         (Join-Path $repo 'packages\agents-claude'),
         (Join-Path $repo 'catalog\skills\eli5'),
         (Join-Path $repo 'catalog\skills\my-writing-style'),
-        (Join-Path $repo 'catalog\sidecars\portfolio-pr-check')
+        (Join-Path $repo 'catalog\sidecars\monthly-subscription-check')
     )
 
     # --- Mode 1: Plain copy (robocopy) ---

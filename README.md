@@ -40,7 +40,7 @@ so you can pick any subset with Stow, `rsync`, `robocopy`, `chezmoi`, or Fleet.
 | Kind | Available items | Target path |
 |---|---|---|
 | `catalog/skills/` | `eli5`, `home-vault`, `interview-prep`, `my-writing-style`, `tailor-resume` | `~/.agents/skills/<name>/SKILL.md` |
-| `catalog/sidecars/` | `monthly-subscription-check`, `portfolio-pr-check`, `weekly-content-ideas` | `~/.gemini/config/sidecars/<name>/sidecar.json` |
+| `catalog/sidecars/` | `monthly-subscription-check` | `~/.gemini/config/sidecars/<name>/sidecar.json` |
 | `catalog/rules/` | See [catalog/rules/README.md](catalog/rules/README.md) | `~/.agents/rules/<name>.md` |
 | `catalog/mcps/` | See [catalog/mcps/README.md](catalog/mcps/README.md) | Reference snippets only (never overwrite local keys) |
 
@@ -50,9 +50,9 @@ so you can pick any subset with Stow, `rsync`, `robocopy`, `chezmoi`, or Fleet.
 mkdir -p ~/workspace
 git clone git@github.com:jeremyspofford/agent-configs.git ~/workspace/agent-configs
 
-CORE="agents agents-gemini"          # optional: agents-claude
-SKILLS="eli5 my-writing-style"       # pick any subset from catalog/skills/
-SIDECARS="portfolio-pr-check"        # pick any subset from catalog/sidecars/
+CORE="agents agents-gemini"            # optional: agents-claude
+SKILLS="eli5 my-writing-style"         # pick any subset from catalog/skills/
+SIDECARS="monthly-subscription-check"  # pick any subset from catalog/sidecars/
 ```
 
 ### GNU Stow (always use `--no-folding`)
@@ -105,12 +105,28 @@ $Dirs = @(
 foreach ($d in $Dirs) { robocopy $d "$HOME" /E /NJH /NJS }
 ```
 
+## Daily update across repos (one-liner)
+
+On macOS, Linux, or WSL (GNU Stow):
+
+```bash
+for r in dotfiles agent-configs agent-configs-private; do [ -d "$HOME/workspace/$r/.git" ] && git -C "$HOME/workspace/$r" pull --ff-only; done && stow --no-folding --restow -d ~/workspace/dotfiles/packages -t "$HOME" shell git starship && stow --no-folding --restow -d ~/workspace/agent-configs/packages -t "$HOME" agents agents-gemini agents-claude && if [ -f ~/workspace/agent-configs-private/scripts/apply-templates.py ]; then python3 ~/workspace/agent-configs-private/scripts/apply-templates.py; fi
+```
+
+Include any optional `dotfiles` packages (`nvim`, `tmux`, `herdr`) and chosen `catalog/skills/` or `catalog/sidecars/` names in the `stow --restow` calls above if you manage them on that machine.
+
+On native Windows PowerShell:
+
+```powershell
+foreach ($r in @("dotfiles", "agent-configs", "agent-configs-private")) { $p = "$HOME\workspace\$r"; if (Test-Path "$p\.git") { git -C $p pull --ff-only } }; if (Test-Path "$HOME\workspace\agent-configs-private\scripts\apply-templates.py") { python "$HOME\workspace\agent-configs-private\scripts\apply-templates.py" }
+```
+
 ## Uninstall / remove a package or catalog item
 
 - **GNU Stow:**
   ```bash
   stow -D -v -d ~/workspace/agent-configs/catalog/skills -t "$HOME" eli5
-  stow -D -v -d ~/workspace/agent-configs/catalog/sidecars -t "$HOME" portfolio-pr-check
+  stow -D -v -d ~/workspace/agent-configs/catalog/sidecars -t "$HOME" monthly-subscription-check
   stow -D -v -d ~/workspace/agent-configs/packages -t "$HOME" agents-claude
   ```
 - **Plain copy (`rsync` / `robocopy`):** delete the copied target directory or file from `$HOME` manually (copy mode is additive until Fleet tracks hashes).
