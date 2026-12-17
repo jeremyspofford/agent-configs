@@ -28,9 +28,9 @@ Ask the user:
      - `agents-claude` (Claude Code `~/.claude/CLAUDE.md`)
      - Other agent (Codex, Cursor, OpenCode, etc.): offer to create a thin adapter pointer referencing `~/.agents/AGENTS.md`.
 4. **Selectable catalog items (`catalog/`)**:
-   - List each available skill directory under `catalog/skills/` and let the user pick only the ones they want (for example `eli5`, `my-writing-style`, `home-vault`, `tailor-resume`, `interview-prep`).
+   - List each available skill directory under `catalog/skills/` and let the user pick only the ones they want (for example `eli5`, `interview-prep`, `my-writing-style`, `tailor-resume`).
    - If they use Antigravity, read `catalog/sidecars/README.md` and list available sidecars with their scope (`generic` vs `personal example`). Remind them to customize repo/brand names and timezone on any personal-example sidecar in their fork or local copy before enabling it in the Automations Dashboard.
-   - Check `catalog/rules/` and `catalog/mcps/` for any optional rule packages or secret-free MCP reference templates.
+   - Read `catalog/rules/README.md` (for example `git-safety`, `plain-writing`, `security-hygiene`) and `catalog/mcps/README.md` (for example `context7`, `playwright`, `fetch`) and ask which optional rules or secret-free MCP reference templates they want.
 5. **Obsidian integration**:
    - Ask: "Do you use Obsidian?"
      - **No**: note that Obsidian vault rules in `~/.agents/AGENTS.md` (and adapters) can be trimmed in their local copy or fork, and skip Step 2.
@@ -72,9 +72,10 @@ Ask the user:
      ```bash
      stow --no-folding -n -v -d <repo>/packages -t "$HOME" <core-pkgs...>
      stow --no-folding -n -v -d <repo>/catalog/skills -t "$HOME" <chosen-skills...>
+     stow --no-folding -n -v -d <repo>/catalog/rules -t "$HOME" <chosen-rules...>
      stow --no-folding -n -v -d <repo>/catalog/sidecars -t "$HOME" <chosen-sidecars...>
      ```
-   - **Plain copy (POSIX)**: `rsync -aiO --dry-run` each chosen directory under `packages/`, `catalog/skills/`, and `catalog/sidecars/` into `"$HOME"/`.
+   - **Plain copy (POSIX)**: `rsync -aiO --dry-run` each chosen directory under `packages/`, `catalog/skills/`, `catalog/rules/`, and `catalog/sidecars/` into `"$HOME"/`.
    - **Plain copy (Windows)**: `robocopy <dir> "$HOME" /E /L /NJH /NJS` for each chosen directory.
    - **chezmoi**: `chezmoi init`, archive each chosen directory with `COPYFILE_DISABLE=1 tar`, import via `chezmoi import --destination "$HOME"`, then `chezmoi diff`.
 4. Ask for confirmation on the preview, then run the apply command.

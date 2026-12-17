@@ -99,6 +99,29 @@ class AgentConfigsTest(unittest.TestCase):
         mcp_data = json.loads(mcp_example.read_text(encoding="utf-8"))
         self.assertIn("mcpServers", mcp_data)
 
+    def test_selectable_rules_and_mcps(self):
+        rules_dir = CATALOG_ROOT / "rules"
+        rules_readme = (rules_dir / "README.md").read_text(encoding="utf-8")
+        rule_pkgs = sorted(p for p in rules_dir.iterdir() if p.is_dir())
+        self.assertGreaterEqual(len(rule_pkgs), 1, "expected at least one selectable rule package")
+        for pkg in rule_pkgs:
+            self.assertIn(f"`{pkg.name}`", rules_readme, f"catalog/rules/README.md missing {pkg.name}")
+            rule_md = pkg / ".agents" / "rules" / f"{pkg.name}.md"
+            self.assertTrue(rule_md.is_file(), f"expected {rule_md}")
+            self.assertTrue(rule_md.read_text(encoding="utf-8").strip(), f"{rule_md} is empty")
+
+        mcps_dir = CATALOG_ROOT / "mcps"
+        mcps_readme = (mcps_dir / "README.md").read_text(encoding="utf-8")
+        mcp_pkgs = sorted(p for p in mcps_dir.iterdir() if p.is_dir())
+        self.assertGreaterEqual(len(mcp_pkgs), 1, "expected at least one selectable MCP template")
+        for pkg in mcp_pkgs:
+            self.assertIn(f"`{pkg.name}`", mcps_readme, f"catalog/mcps/README.md missing {pkg.name}")
+            mcp_json = pkg / "mcp.json"
+            self.assertTrue(mcp_json.is_file(), f"expected {mcp_json}")
+            data = json.loads(mcp_json.read_text(encoding="utf-8"))
+            self.assertIn("mcpServers", data, f"{mcp_json} missing mcpServers")
+            self.assertIn(pkg.name, data["mcpServers"], f"{mcp_json} missing server {pkg.name}")
+
     def test_obsidian_vault_template_passes_vault_check(self):
         vault_dir = REPO_ROOT / "templates" / "obsidian-vault"
         checker = vault_dir / "AI" / "Machine" / "vault_check.py"

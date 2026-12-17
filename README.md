@@ -39,10 +39,10 @@ so you can pick any subset with Stow, `rsync`, `robocopy`, `chezmoi`, or Fleet.
 
 | Kind | Available items | Target path |
 |---|---|---|
-| `catalog/skills/` | `eli5`, `home-vault`, `interview-prep`, `my-writing-style`, `tailor-resume` | `~/.agents/skills/<name>/SKILL.md` |
+| `catalog/skills/` | `eli5`, `interview-prep`, `my-writing-style`, `tailor-resume` | `~/.agents/skills/<name>/SKILL.md` |
+| `catalog/rules/` | `git-safety`, `plain-writing`, `security-hygiene` (see [catalog/rules/README.md](catalog/rules/README.md)) | `~/.agents/rules/<name>.md` |
 | `catalog/sidecars/` | `monthly-subscription-check` | `~/.gemini/config/sidecars/<name>/sidecar.json` |
-| `catalog/rules/` | See [catalog/rules/README.md](catalog/rules/README.md) | `~/.agents/rules/<name>.md` |
-| `catalog/mcps/` | See [catalog/mcps/README.md](catalog/mcps/README.md) | Reference snippets only (never overwrite local keys) |
+| `catalog/mcps/` | `context7`, `playwright`, `fetch` (see [catalog/mcps/README.md](catalog/mcps/README.md)) | Reference snippets only (never overwrite local keys) |
 
 ## Manual install (macOS and Linux/WSL)
 
@@ -50,9 +50,10 @@ so you can pick any subset with Stow, `rsync`, `robocopy`, `chezmoi`, or Fleet.
 mkdir -p ~/workspace
 git clone git@github.com:jeremyspofford/agent-configs.git ~/workspace/agent-configs
 
-CORE="agents agents-gemini"            # optional: agents-claude
-SKILLS="eli5 my-writing-style"         # pick any subset from catalog/skills/
-SIDECARS="monthly-subscription-check"  # pick any subset from catalog/sidecars/
+CORE="agents agents-gemini"                        # optional: agents-claude
+SKILLS="eli5 my-writing-style"                     # pick any subset from catalog/skills/
+RULES="git-safety plain-writing security-hygiene"  # optional: pick any subset from catalog/rules/
+SIDECARS="monthly-subscription-check"              # pick any subset from catalog/sidecars/
 ```
 
 ### GNU Stow (always use `--no-folding`)
@@ -60,6 +61,7 @@ SIDECARS="monthly-subscription-check"  # pick any subset from catalog/sidecars/
 ```bash
 stow --no-folding -v -d ~/workspace/agent-configs/packages -t "$HOME" $CORE
 stow --no-folding -v -d ~/workspace/agent-configs/catalog/skills -t "$HOME" $SKILLS
+stow --no-folding -v -d ~/workspace/agent-configs/catalog/rules -t "$HOME" $RULES
 stow --no-folding -v -d ~/workspace/agent-configs/catalog/sidecars -t "$HOME" $SIDECARS
 ```
 
@@ -70,6 +72,7 @@ Add `-n` to preview any command without writing files.
 ```bash
 for p in $CORE; do rsync -aiO ~/workspace/agent-configs/packages/"$p"/ "$HOME"/; done
 for s in $SKILLS; do rsync -aiO ~/workspace/agent-configs/catalog/skills/"$s"/ "$HOME"/; done
+for r in $RULES; do rsync -aiO ~/workspace/agent-configs/catalog/rules/"$r"/ "$HOME"/; done
 for c in $SIDECARS; do rsync -aiO ~/workspace/agent-configs/catalog/sidecars/"$c"/ "$HOME"/; done
 ```
 
@@ -81,6 +84,7 @@ tmp=$(mktemp -d)
 for dir in \
   $(for p in $CORE; do echo ~/workspace/agent-configs/packages/"$p"; done) \
   $(for s in $SKILLS; do echo ~/workspace/agent-configs/catalog/skills/"$s"; done) \
+  $(for r in $RULES; do echo ~/workspace/agent-configs/catalog/rules/"$r"; done) \
   $(for c in $SIDECARS; do echo ~/workspace/agent-configs/catalog/sidecars/"$c"; done); do
   name=$(basename "$dir")
   COPYFILE_DISABLE=1 tar -C "$dir" -cf "$tmp/$name.tar" .
@@ -126,6 +130,7 @@ foreach ($r in @("dotfiles", "agent-configs", "agent-configs-private")) { $p = "
 - **GNU Stow:**
   ```bash
   stow -D -v -d ~/workspace/agent-configs/catalog/skills -t "$HOME" eli5
+  stow -D -v -d ~/workspace/agent-configs/catalog/rules -t "$HOME" git-safety
   stow -D -v -d ~/workspace/agent-configs/catalog/sidecars -t "$HOME" monthly-subscription-check
   stow -D -v -d ~/workspace/agent-configs/packages -t "$HOME" agents-claude
   ```
