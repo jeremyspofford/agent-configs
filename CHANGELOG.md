@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.3](https://github.com/jeremyspofford/agent-configs/compare/v0.0.2...v0.0.3) (2026-12-17)
+
+
+### Features
+
+* add catalog rules and MCP templates and fold home-vault into AGENTS.md ([#10](https://github.com/jeremyspofford/agent-configs/issues/10)) ([6fb084b](https://github.com/jeremyspofford/agent-configs/commit/6fb084b638e7fe3552d02f2579c62983fe2338dd))
+
 ## [0.0.2](https://github.com/jeremyspofford/agent-configs/compare/v0.0.1...v0.0.2) (2026-12-17)
 
 
