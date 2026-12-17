@@ -1,4 +1,4 @@
-"""Validate agent packages, onboarding skill, JSON examples, and Obsidian vault template."""
+"""Validate core packages, selectable catalog items, onboarding skill, and Obsidian vault template."""
 
 import json
 import os
@@ -9,12 +9,12 @@ import sys
 import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-AGENT_PACKAGES = [
+CORE_PACKAGES = [
     REPO_ROOT / "packages" / "agents",
     REPO_ROOT / "packages" / "agents-gemini",
-    REPO_ROOT / "packages" / "agents-gemini-sidecars",
     REPO_ROOT / "packages" / "agents-claude",
 ]
+CATALOG_ROOT = REPO_ROOT / "catalog"
 FORBIDDEN_PATTERNS = [
     ("hardcoded macOS user path", re.compile(r"/Users/[^/\s\"']+")),
     ("hardcoded Linux user path", re.compile(r"/home/[^/\s\"']+")),
@@ -43,6 +43,11 @@ class AgentConfigsTest(unittest.TestCase):
     def test_canonical_and_adapter_pointers(self):
         canonical = REPO_ROOT / "packages" / "agents" / ".agents" / "AGENTS.md"
         self.assertTrue(canonical.is_file(), "canonical AGENTS.md is missing")
+        # Skills live in catalog/skills/, not bundled inside packages/agents/.
+        self.assertFalse(
+            (REPO_ROOT / "packages" / "agents" / ".agents" / "skills").exists(),
+            "skills should live individually under catalog/skills/, not bundled in packages/agents/",
+        )
 
         for adapter in [
             REPO_ROOT / "packages" / "agents-gemini" / ".gemini" / "GEMINI.md",
@@ -52,23 +57,26 @@ class AgentConfigsTest(unittest.TestCase):
             text = adapter.read_text(encoding="utf-8")
             self.assertIn("~/.agents/AGENTS.md", text, f"{adapter} must point to ~/.agents/AGENTS.md")
 
-    def test_skills_and_onboarding_skill_have_frontmatter(self):
-        skills_root = REPO_ROOT / "packages" / "agents" / ".agents" / "skills"
-        skill_files = sorted(skills_root.glob("*/SKILL.md"))
-        self.assertGreaterEqual(len(skill_files), 1, "expected at least one personal skill")
-        for sf in skill_files:
-            check_frontmatter(self, sf)
+    def test_selectable_skills_and_onboarding_skill_frontmatter(self):
+        skills_dir = CATALOG_ROOT / "skills"
+        skill_pkgs = sorted(p for p in skills_dir.iterdir() if p.is_dir())
+        self.assertGreaterEqual(len(skill_pkgs), 1, "expected at least one selectable skill package")
+        for pkg in skill_pkgs:
+            skill_md = pkg / ".agents" / "skills" / pkg.name / "SKILL.md"
+            self.assertTrue(skill_md.is_file(), f"expected {skill_md}")
+            check_frontmatter(self, skill_md)
 
         setup_skill = REPO_ROOT / ".agents" / "skills" / "agent-configs-setup" / "SKILL.md"
         self.assertTrue(setup_skill.is_file(), "onboarding skill missing")
         check_frontmatter(self, setup_skill)
 
-    def test_sidecars_and_examples_valid_json(self):
-        sidecars = sorted(
-            (REPO_ROOT / "packages" / "agents-gemini-sidecars").rglob("sidecar.json")
-        )
-        self.assertGreaterEqual(len(sidecars), 1, "expected at least one portable sidecar")
-        for sc in sidecars:
+    def test_selectable_sidecars_and_examples_valid_json(self):
+        sidecars_dir = CATALOG_ROOT / "sidecars"
+        sidecar_pkgs = sorted(p for p in sidecars_dir.iterdir() if p.is_dir())
+        self.assertGreaterEqual(len(sidecar_pkgs), 1, "expected at least one selectable sidecar package")
+        for pkg in sidecar_pkgs:
+            sc = pkg / ".gemini" / "config" / "sidecars" / pkg.name / "sidecar.json"
+            self.assertTrue(sc.is_file(), f"expected {sc}")
             data = json.loads(sc.read_text(encoding="utf-8"))
             for key in ("builtin", "args", "display_name", "description"):
                 self.assertIn(key, data, f"{sc} missing key {key}")
@@ -103,7 +111,7 @@ class AgentConfigsTest(unittest.TestCase):
             patterns.append((f"custom forbidden term {term!r}", re.compile(re.escape(term), re.IGNORECASE)))
 
         files = [REPO_ROOT / "README.md", REPO_ROOT / "docs" / "examples" / "mcp_config.example.json"]
-        for root in AGENT_PACKAGES + [REPO_ROOT / ".agents", REPO_ROOT / "templates"]:
+        for root in CORE_PACKAGES + [CATALOG_ROOT, REPO_ROOT / ".agents", REPO_ROOT / "templates"]:
             files.extend(p for p in root.rglob("*") if p.is_file())
 
         for path in sorted(set(files)):

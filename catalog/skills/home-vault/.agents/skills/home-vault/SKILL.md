@@ -13,10 +13,10 @@ Working in `~/` covers personal system configuration, plain dotfiles, AI agent c
 |---|---|
 | `~/workspace/` | Code repositories |
 | `~/workspace/dotfiles/` | Public shell, PowerShell, git, and starship packages (`packages/<topic>/`, plain files, no manager lock-in) |
-| `~/workspace/agent-configs/` | Public AI-agent-agnostic rules, skills, thin adapters, sidecars, and Obsidian vault template (`packages/<topic>/`, plain files) |
+| `~/workspace/agent-configs/` | Public AI-agent-agnostic core (`packages/`), selectable `catalog/{skills,sidecars,rules,mcps}/`, and Obsidian vault starter |
 | `~/Obsidian_Vault/` | Obsidian notes (read `~/Obsidian_Vault/AGENTS.md` first) |
 
-## Packages
+## Packages and Selectable Catalog
 
 ### From `~/workspace/dotfiles/packages/`
 
@@ -27,14 +27,15 @@ Working in `~/` covers personal system configuration, plain dotfiles, AI agent c
 | `git` | All | `.config/git/config`, `.config/git/ignore` |
 | `starship` | All | `.config/starship.toml` |
 
-### From `~/workspace/agent-configs/packages/`
+### From `~/workspace/agent-configs/`
 
-| Package | Platforms | Manages |
+| Location | Package / Item | Manages |
 |---|---|---|
-| `agents` | All | `.agents/AGENTS.md` and `.agents/skills/` |
-| `agents-gemini` | All | `.gemini/GEMINI.md` thin pointer |
-| `agents-gemini-sidecars` | All (opt-in) | Portable cross-platform `.gemini/config/sidecars/` |
-| `agents-claude` | All (opt-in) | `.claude/CLAUDE.md` thin pointer |
+| `packages/` | `agents` | Canonical `~/.agents/AGENTS.md` |
+| `packages/` | `agents-gemini` | Thin `~/.gemini/GEMINI.md` pointer |
+| `packages/` | `agents-claude` | Thin `~/.claude/CLAUDE.md` pointer |
+| `catalog/skills/` | `eli5`, `home-vault`, `interview-prep`, `my-writing-style`, `tailor-resume` | Individual selectable `~/.agents/skills/<name>/SKILL.md` packages |
+| `catalog/sidecars/` | `monthly-subscription-check`, `portfolio-pr-check`, `weekly-content-ideas` | Individual selectable `~/.gemini/config/sidecars/<name>/sidecar.json` packages |
 
 Edit source files in the repos and apply using the machine's chosen manager (GNU Stow with `--no-folding`, `rsync -aO` / `robocopy`, or `chezmoi import`). Never put secrets, tokens, hardcoded home-directory paths, or employer/client names into either public repo.
 

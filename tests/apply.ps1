@@ -1,5 +1,5 @@
-# Apply agent-configs packages to throwaway homes on Windows using robocopy
-# and chezmoi import, verifying idempotency and unmanaged runtime file preservation.
+# Apply core packages plus a selective subset of catalog skills and sidecars on
+# Windows using robocopy and chezmoi import.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -33,6 +33,7 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
     $expected = @(
         '.agents\AGENTS.md',
         '.agents\skills\eli5\SKILL.md',
+        '.agents\skills\my-writing-style\SKILL.md',
         '.gemini\GEMINI.md',
         '.gemini\config\sidecars\portfolio-pr-check\sidecar.json',
         '.claude\CLAUDE.md'
@@ -41,6 +42,12 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
         if (-not (Test-Path -LiteralPath (Join-Path $HomeDir $rel))) {
             Fail "$Label`: missing expected file $rel"
         }
+    }
+    if (Test-Path -LiteralPath (Join-Path $HomeDir '.agents\skills\tailor-resume')) {
+        Fail "$Label`: unselected skill tailor-resume was installed"
+    }
+    if (Test-Path -LiteralPath (Join-Path $HomeDir '.gemini\config\sidecars\weekly-content-ideas')) {
+        Fail "$Label`: unselected sidecar weekly-content-ideas was installed"
     }
 
     if ((Get-Content -Raw (Join-Path $HomeDir '.gemini\config\config.json')) -ne '{"remoteControlHostname":"keep-host"}') {
@@ -61,40 +68,47 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
     if ((Get-Content -Raw (Join-Path $HomeDir '.claude\settings.json')) -ne '{"local":true}') {
         Fail "$Label`: unmanaged .claude/settings.json was changed"
     }
-    Ok "$Label`: managed agent files applied and unmanaged runtime files preserved"
+    Ok "$Label`: selected items applied, unselected omitted, and unmanaged files preserved"
 }
 
 try {
-    $badFiles = Get-ChildItem -Path (Join-Path $repo 'packages') -Recurse -Force |
-        Where-Object {
-            $_.Name -like '.chezmoi*' -or $_.Name -like '*.tmpl' -or
-            $_.Name -like 'dot_*' -or $_.Name -like '.stow*'
+    foreach ($root in @('packages', 'catalog')) {
+        $badFiles = Get-ChildItem -Path (Join-Path $repo $root) -Recurse -Force |
+            Where-Object {
+                $_.Name -like '.chezmoi*' -or $_.Name -like '*.tmpl' -or
+                $_.Name -like 'dot_*' -or $_.Name -like '.stow*'
+            }
+        if ($badFiles) {
+            Fail ("manager-specific files found in $root/: " + (($badFiles | ForEach-Object FullName) -join ', '))
         }
-    if ($badFiles) {
-        Fail ("manager-specific files found in packages/: " + (($badFiles | ForEach-Object FullName) -join ', '))
     }
-    Ok "no manager-specific files in packages/"
+    Ok "no manager-specific files in packages/ or catalog/"
 
-    $pkgs = @('agents', 'agents-gemini', 'agents-gemini-sidecars', 'agents-claude')
+    $selectedDirs = @(
+        (Join-Path $repo 'packages\agents'),
+        (Join-Path $repo 'packages\agents-gemini'),
+        (Join-Path $repo 'packages\agents-claude'),
+        (Join-Path $repo 'catalog\skills\eli5'),
+        (Join-Path $repo 'catalog\skills\my-writing-style'),
+        (Join-Path $repo 'catalog\sidecars\portfolio-pr-check')
+    )
 
     # --- Mode 1: Plain copy (robocopy) ---
     $homeCopy = Join-Path $work 'home-robocopy'
     Seed-Existing $homeCopy
-    foreach ($pkg in $pkgs) {
-        $src = Join-Path $repo "packages\$pkg"
+    foreach ($src in $selectedDirs) {
         & robocopy $src $homeCopy /E /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
         if ($LASTEXITCODE -ge 8) {
-            Fail "robocopy failed for $pkg with exit code $LASTEXITCODE"
+            Fail "robocopy failed for $src with exit code $LASTEXITCODE"
         }
     }
-    foreach ($pkg in $pkgs) {
-        $src = Join-Path $repo "packages\$pkg"
+    foreach ($src in $selectedDirs) {
         & robocopy $src $homeCopy /E /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
         if (($LASTEXITCODE -ge 4) -or (($LASTEXITCODE -band 1) -ne 0)) {
-            Fail "robocopy second apply changed files for $pkg (exit code $LASTEXITCODE)"
+            Fail "robocopy second apply changed files for $src (exit code $LASTEXITCODE)"
         }
     }
-    Ok "robocopy: applies cleanly and is idempotent"
+    Ok "robocopy: applies selective catalog cleanly and is idempotent"
     Verify-Home $homeCopy 'robocopy'
 
     # --- Mode 2: chezmoi import ---
@@ -116,12 +130,14 @@ try {
             & chezmoi init
             if ($LASTEXITCODE -ne 0) { Fail "chezmoi init failed ($LASTEXITCODE)" }
 
-            foreach ($pkg in $pkgs) {
-                $archive = Join-Path $work "$pkg.tar"
-                & tar -C (Join-Path $repo "packages\$pkg") -cf $archive .
-                if ($LASTEXITCODE -ne 0) { Fail "tar failed for $pkg ($LASTEXITCODE)" }
+            $idx = 0
+            foreach ($src in $selectedDirs) {
+                $idx++
+                $archive = Join-Path $work "item-$idx.tar"
+                & tar -C $src -cf $archive .
+                if ($LASTEXITCODE -ne 0) { Fail "tar failed for $src ($LASTEXITCODE)" }
                 & chezmoi import --destination $homeChezmoi $archive
-                if ($LASTEXITCODE -ne 0) { Fail "chezmoi import failed for $pkg ($LASTEXITCODE)" }
+                if ($LASTEXITCODE -ne 0) { Fail "chezmoi import failed for $src ($LASTEXITCODE)" }
             }
 
             & chezmoi apply --force
