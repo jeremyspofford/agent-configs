@@ -110,7 +110,7 @@ foreach ($d in $Dirs) { robocopy $d "$HOME" /E /NJH /NJS }
 On macOS, Linux, or WSL (GNU Stow):
 
 ```bash
-for r in dotfiles agent-configs agent-configs-private; do [ -d "$HOME/workspace/$r/.git" ] && git -C "$HOME/workspace/$r" pull --ff-only; done && stow --no-folding --restow -d ~/workspace/dotfiles/packages -t "$HOME" shell git starship && stow --no-folding --restow -d ~/workspace/agent-configs/packages -t "$HOME" agents agents-gemini agents-claude && if [ -f ~/workspace/agent-configs-private/scripts/apply-templates.py ]; then python3 ~/workspace/agent-configs-private/scripts/apply-templates.py; fi
+for r in dotfiles agent-configs agent-configs-private; do if [ -d "$HOME/workspace/$r/.git" ]; then git -C "$HOME/workspace/$r" pull --ff-only || exit 1; fi; done && stow --no-folding --restow -d ~/workspace/dotfiles/packages -t "$HOME" shell git starship && stow --no-folding --restow -d ~/workspace/agent-configs/packages -t "$HOME" agents agents-gemini agents-claude && if [ -f ~/workspace/agent-configs-private/scripts/apply-templates.py ]; then python3 ~/workspace/agent-configs-private/scripts/apply-templates.py; fi
 ```
 
 Include any optional `dotfiles` packages (`nvim`, `tmux`, `herdr`) and chosen `catalog/skills/` or `catalog/sidecars/` names in the `stow --restow` calls above if you manage them on that machine.
