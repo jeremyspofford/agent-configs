@@ -49,7 +49,7 @@ clean() {
 
 core_pkgs=(agents agents-gemini agents-claude)
 selected_skills=(eli5 my-writing-style)
-selected_sidecars=(portfolio-pr-check)
+selected_sidecars=(monthly-subscription-check)
 
 selected_dirs=()
 for p in "${core_pkgs[@]}"; do selected_dirs+=("$repo/packages/$p"); done
@@ -76,10 +76,8 @@ verify_home() {
 	[[ -f $h/.agents/skills/my-writing-style/SKILL.md ]] || fail "$label: missing selected skill my-writing-style"
 	[[ ! -e $h/.agents/skills/tailor-resume ]] || fail "$label: unselected skill tailor-resume was installed"
 	[[ -f $h/.gemini/GEMINI.md ]] || fail "$label: missing ~/.gemini/GEMINI.md"
-	[[ -f $h/.gemini/config/sidecars/portfolio-pr-check/sidecar.json ]] ||
-		fail "$label: missing selected sidecar portfolio-pr-check"
-	[[ ! -e $h/.gemini/config/sidecars/weekly-content-ideas ]] ||
-		fail "$label: unselected sidecar weekly-content-ideas was installed"
+	[[ -f $h/.gemini/config/sidecars/monthly-subscription-check/sidecar.json ]] ||
+		fail "$label: missing selected sidecar monthly-subscription-check"
 	[[ -f $h/.claude/CLAUDE.md ]] || fail "$label: missing ~/.claude/CLAUDE.md"
 
 	[[ $(cat "$h/.gemini/config/config.json") == '{"remoteControlHostname":"keep-host"}' ]] ||

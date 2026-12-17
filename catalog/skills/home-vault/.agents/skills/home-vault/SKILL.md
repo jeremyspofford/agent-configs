@@ -12,8 +12,9 @@ Working in `~/` covers personal system configuration, plain dotfiles, AI agent c
 | Path | Purpose |
 |---|---|
 | `~/workspace/` | Code repositories |
-| `~/workspace/dotfiles/` | Public shell, PowerShell, git, and starship packages (`packages/<topic>/`, plain files, no manager lock-in) |
+| `~/workspace/dotfiles/` | Public shell, PowerShell, git, starship, nvim, tmux, and herdr packages (`packages/<topic>/`, plain files, no manager lock-in) |
 | `~/workspace/agent-configs/` | Public AI-agent-agnostic core (`packages/`), selectable `catalog/{skills,sidecars,rules,mcps}/`, and Obsidian vault starter |
+| `~/workspace/agent-configs-private/` | Optional private overlay for personal/host-specific sidecars (`catalog/sidecars/`, `templates/sidecars/`) |
 | `~/Obsidian_Vault/` | Obsidian notes (read `~/Obsidian_Vault/AGENTS.md` first) |
 
 ## Packages and Selectable Catalog
@@ -26,6 +27,9 @@ Working in `~/` covers personal system configuration, plain dotfiles, AI agent c
 | `powershell` | Native Windows | `Documents/PowerShell/Microsoft.PowerShell_profile.ps1` and Windows PowerShell 5.1 loader |
 | `git` | All | `.config/git/config`, `.config/git/ignore` |
 | `starship` | All | `.config/starship.toml` |
+| `nvim` | All (opt-in) | `.config/nvim/init.lua` |
+| `tmux` | macOS, Linux, WSL (opt-in) | `.tmux.conf` |
+| `herdr` | macOS, Linux, WSL (opt-in) | `.config/herdr/config.toml` |
 
 ### From `~/workspace/agent-configs/`
 
@@ -35,7 +39,7 @@ Working in `~/` covers personal system configuration, plain dotfiles, AI agent c
 | `packages/` | `agents-gemini` | Thin `~/.gemini/GEMINI.md` pointer |
 | `packages/` | `agents-claude` | Thin `~/.claude/CLAUDE.md` pointer |
 | `catalog/skills/` | `eli5`, `home-vault`, `interview-prep`, `my-writing-style`, `tailor-resume` | Individual selectable `~/.agents/skills/<name>/SKILL.md` packages |
-| `catalog/sidecars/` | `monthly-subscription-check`, `portfolio-pr-check`, `weekly-content-ideas` | Individual selectable `~/.gemini/config/sidecars/<name>/sidecar.json` packages |
+| `catalog/sidecars/` | `monthly-subscription-check` | Individual selectable `~/.gemini/config/sidecars/<name>/sidecar.json` packages (personal sidecars live in `~/workspace/agent-configs-private/`) |
 
 Edit source files in the repos and apply using the machine's chosen manager (GNU Stow with `--no-folding`, `rsync -aO` / `robocopy`, or `chezmoi import`). Never put secrets, tokens, hardcoded home-directory paths, or employer/client names into either public repo.
 
