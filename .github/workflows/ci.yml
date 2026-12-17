@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Unit, hygiene, and vault template tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Lint workflows
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
+      - name: Scan for secrets
+        run: docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Lint shell scripts
+        run: shellcheck tests/apply.sh
+
+  apply:
+    name: apply (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Stow (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qqy stow
+      - name: Install Stow (macOS)
+        if: runner.os == 'macOS'
+        run: brew install stow
+      - name: Install chezmoi (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://get.chezmoi.io -o "$RUNNER_TEMP/install-chezmoi.sh"
+          sh "$RUNNER_TEMP/install-chezmoi.sh" -b "$RUNNER_TEMP/bin" -t v2.74.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Install chezmoi (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:RUNNER_TEMP "bin"
+          $zip = Join-Path $env:RUNNER_TEMP "chezmoi.zip"
+          New-Item -ItemType Directory -Force $bin | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/twpayne/chezmoi/releases/download/v2.74.1/chezmoi_2.74.1_windows_amd64.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $bin -Force
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+      - name: Apply to clean homes (POSIX)
+        if: runner.os != 'Windows'
+        env:
+          REQUIRE_STOW: "1"
+          REQUIRE_CHEZMOI: "1"
+        run: bash tests/apply.sh
+      - name: Apply to clean homes (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          REQUIRE_CHEZMOI: "1"
+        run: pwsh -NoProfile -File tests/apply.ps1

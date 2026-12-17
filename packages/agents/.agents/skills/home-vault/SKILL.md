@@ -1,0 +1,52 @@
+---
+name: home-vault
+description: Use when working in the home directory (~) on dotfiles, agent-configs, shell config, PowerShell config, git identity, or the Obsidian vault.
+---
+
+# Home Directory: Dotfiles, Agent Configs, and Obsidian Vault Context
+
+Working in `~/` covers personal system configuration, plain dotfiles, AI agent configs, and Obsidian vault organization.
+
+## Directory Map
+
+| Path | Purpose |
+|---|---|
+| `~/workspace/` | Code repositories |
+| `~/workspace/dotfiles/` | Public shell, PowerShell, git, and starship packages (`packages/<topic>/`, plain files, no manager lock-in) |
+| `~/workspace/agent-configs/` | Public AI-agent-agnostic rules, skills, thin adapters, sidecars, and Obsidian vault template (`packages/<topic>/`, plain files) |
+| `~/Obsidian_Vault/` | Obsidian notes (read `~/Obsidian_Vault/AGENTS.md` first) |
+
+## Packages
+
+### From `~/workspace/dotfiles/packages/`
+
+| Package | Platforms | Manages |
+|---|---|---|
+| `shell` | macOS, Linux, WSL | `.zshrc`, `.zshenv`, `.zprofile`, `.bashrc`, `.bash_profile`, `.commonrc`, `.aliases`, `.config/dotfiles/` |
+| `powershell` | Native Windows | `Documents/PowerShell/Microsoft.PowerShell_profile.ps1` and Windows PowerShell 5.1 loader |
+| `git` | All | `.config/git/config`, `.config/git/ignore` |
+| `starship` | All | `.config/starship.toml` |
+
+### From `~/workspace/agent-configs/packages/`
+
+| Package | Platforms | Manages |
+|---|---|---|
+| `agents` | All | `.agents/AGENTS.md` and `.agents/skills/` |
+| `agents-gemini` | All | `.gemini/GEMINI.md` thin pointer |
+| `agents-gemini-sidecars` | All (opt-in) | Portable cross-platform `.gemini/config/sidecars/` |
+| `agents-claude` | All (opt-in) | `.claude/CLAUDE.md` thin pointer |
+
+Edit source files in the repos and apply using the machine's chosen manager (GNU Stow with `--no-folding`, `rsync -aO` / `robocopy`, or `chezmoi import`). Never put secrets, tokens, hardcoded home-directory paths, or employer/client names into either public repo.
+
+## Machine-Local Files (Never Managed by Dotfiles or Agent Configs)
+
+- `~/.gitconfig` (Git identity and credential helpers; overrides `~/.config/git/config`)
+- `~/.ssh/*` and `~/.secrets`
+- `~/.zshrc.local`, `~/.bashrc.local`, `~/.commonrc.local`, `~/.aliases.local`, `~/.config/dotfiles/domain`
+- `~/Documents/PowerShell/Microsoft.PowerShell_profile.local.ps1`
+- `~/.gemini/config/config.json`, `~/.gemini/config/mcp_config.json`, `~/.gemini/settings.json`, `~/.gemini/antigravity/`
+- `~/.claude/settings.json`, `~/.claude/.credentials.json`, and all agent caches, sessions, and logs
+
+## Obsidian Vault
+
+Always read `~/Obsidian_Vault/AGENTS.md` first, then your agent's `START-HERE.md`. Respect one writer per AI folder (with the `Professional/Study/` append-only exception), update `INDEX.md` and linking notes in the same pass, and run `AI/Machine/vault_check.py` after any vault write when shell access is available.
