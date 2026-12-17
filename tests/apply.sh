@@ -133,6 +133,12 @@ if [[ $has_stow == 1 ]]; then
 	clean "$home_stow" stow --no-folding --restow -d "$repo/catalog/sidecars" -t "$home_stow" "${selected_sidecars[@]}"
 	ok "stow: applies selective catalog with --no-folding and restows cleanly"
 	verify_home "$home_stow" "stow"
+	clean "$home_stow" stow -D -d "$repo/catalog/skills" -t "$home_stow" eli5
+	[[ ! -e $home_stow/.agents/skills/eli5/SKILL.md ]] || fail "stow -D: eli5 skill was not removed"
+	[[ -L $home_stow/.agents/skills/my-writing-style/SKILL.md ]] || fail "stow -D: sibling skill was affected"
+	[[ $(cat "$home_stow/.agents/skills/local-skill/SKILL.md") == "# local skill" ]] ||
+		fail "stow -D: unmanaged local skill was affected"
+	ok "stow: uninstalls a single catalog skill cleanly without affecting siblings"
 else
 	ok "stow: skipped (not installed; set REQUIRE_STOW=1 to enforce)"
 fi

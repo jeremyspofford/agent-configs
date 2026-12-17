@@ -56,6 +56,9 @@ class AgentConfigsTest(unittest.TestCase):
             self.assertTrue(adapter.is_file(), f"adapter missing: {adapter}")
             text = adapter.read_text(encoding="utf-8")
             self.assertIn("~/.agents/AGENTS.md", text, f"{adapter} must point to ~/.agents/AGENTS.md")
+            self.assertIn("No em dashes", text, f"{adapter} must inline plain-writing invariant")
+            self.assertIn("Never read, print, or commit secrets", text, f"{adapter} must inline secrets invariant")
+            self.assertIn("Ask first before", text, f"{adapter} must inline ask-first invariant")
 
     def test_selectable_skills_and_onboarding_skill_frontmatter(self):
         skills_dir = CATALOG_ROOT / "skills"
@@ -72,9 +75,17 @@ class AgentConfigsTest(unittest.TestCase):
 
     def test_selectable_sidecars_and_examples_valid_json(self):
         sidecars_dir = CATALOG_ROOT / "sidecars"
+        sidecars_readme = sidecars_dir / "README.md"
+        self.assertTrue(sidecars_readme.is_file(), "catalog/sidecars/README.md missing")
+        readme_text = sidecars_readme.read_text(encoding="utf-8")
         sidecar_pkgs = sorted(p for p in sidecars_dir.iterdir() if p.is_dir())
         self.assertGreaterEqual(len(sidecar_pkgs), 1, "expected at least one selectable sidecar package")
         for pkg in sidecar_pkgs:
+            self.assertIn(
+                f"`{pkg.name}`",
+                readme_text,
+                f"catalog/sidecars/README.md must document sidecar {pkg.name}",
+            )
             sc = pkg / ".gemini" / "config" / "sidecars" / pkg.name / "sidecar.json"
             self.assertTrue(sc.is_file(), f"expected {sc}")
             data = json.loads(sc.read_text(encoding="utf-8"))
