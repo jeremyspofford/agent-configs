@@ -1,12 +1,13 @@
 # agent-configs
 
-Plain, AI-agent-agnostic configuration packages and an optional Obsidian vault starter
-template. Zero manager logic, zero templates, no manager lock-in. Works on macOS, Linux,
-WSL, and native Windows with GNU Stow, plain copy (`rsync` / `robocopy`), or chezmoi.
+Plain, AI-agent-agnostic core configuration packages, a pick-and-choose catalog of
+individual skills and sidecars, and an optional Obsidian vault starter template. Zero
+manager logic, zero templates, no manager lock-in. Works on macOS, Linux, WSL, and native
+Windows with GNU Stow, plain copy (`rsync` / `robocopy`), or chezmoi.
 
 Part of a modular 3-repo suite:
 - [jeremyspofford/dotfiles](https://github.com/jeremyspofford/dotfiles): shell, PowerShell, Git, and Starship dotfiles
-- **jeremyspofford/agent-configs** (this repo): canonical AI agent rules, personal skills, thin per-agent adapters, portable sidecars, and Obsidian vault starter
+- **jeremyspofford/agent-configs** (this repo): canonical AI agent rules, selectable catalog of skills/sidecars/rules/MCP templates, thin per-agent adapters, and Obsidian vault starter
 - `fleet` (future Layer 1 orchestrator): manages any combination of `dotfiles`, `agent-configs`, and private overlays across machines
 
 ## Interactive setup with an AI agent
@@ -19,40 +20,57 @@ Clone the repo and give any AI coding agent this prompt:
 Read .agents/skills/agent-configs-setup/SKILL.md in this repo and walk me through setting up and customizing my AI agent configs (and Obsidian vault if I want one).
 ```
 
-The skill asks your name, OS, preferred manager, which AI agents you use, and whether you
-want to skip Obsidian, integrate an existing vault, or scaffold a new vault from
-`templates/obsidian-vault/`.
+The skill asks your name, OS, preferred manager, which AI agents you use, which individual
+skills and sidecars to install from `catalog/`, and whether you want to skip Obsidian,
+integrate an existing vault, or scaffold a new vault from `templates/obsidian-vault/`.
 
-## Packages
+## Core packages (`packages/`)
 
 | Package | Contents |
 |---|---|
-| `packages/agents` | Canonical `~/.agents/AGENTS.md` and portable personal `~/.agents/skills/` |
+| `packages/agents` | Canonical `~/.agents/AGENTS.md` |
 | `packages/agents-gemini` | Thin `~/.gemini/GEMINI.md` pointer to `~/.agents/AGENTS.md` |
-| `packages/agents-gemini-sidecars` | Portable, cross-platform Antigravity cron sidecars (`~/.gemini/config/sidecars/`) |
 | `packages/agents-claude` | Thin `~/.claude/CLAUDE.md` pointer to `~/.agents/AGENTS.md` |
+
+## Selectable catalog (`catalog/`)
+
+Every item under `catalog/<kind>/<name>/` is a self-contained, plain home-relative package,
+so you can pick any subset with Stow, `rsync`, `robocopy`, `chezmoi`, or Fleet.
+
+| Kind | Available items | Target path |
+|---|---|---|
+| `catalog/skills/` | `eli5`, `home-vault`, `interview-prep`, `my-writing-style`, `tailor-resume` | `~/.agents/skills/<name>/SKILL.md` |
+| `catalog/sidecars/` | `monthly-subscription-check`, `portfolio-pr-check`, `weekly-content-ideas` | `~/.gemini/config/sidecars/<name>/sidecar.json` |
+| `catalog/rules/` | See [catalog/rules/README.md](catalog/rules/README.md) | `~/.agents/rules/<name>.md` |
+| `catalog/mcps/` | See [catalog/mcps/README.md](catalog/mcps/README.md) | Reference snippets only (never overwrite local keys) |
 
 ## Manual install (macOS and Linux/WSL)
 
 ```bash
 mkdir -p ~/workspace
 git clone git@github.com:jeremyspofford/agent-configs.git ~/workspace/agent-configs
-PKGS="agents agents-gemini"
-# Optional additions: agents-gemini-sidecars agents-claude
+
+CORE="agents agents-gemini"          # optional: agents-claude
+SKILLS="eli5 my-writing-style"       # pick any subset from catalog/skills/
+SIDECARS="portfolio-pr-check"        # pick any subset from catalog/sidecars/
 ```
 
 ### GNU Stow (always use `--no-folding`)
 
 ```bash
-stow --no-folding -n -v -d ~/workspace/agent-configs/packages -t "$HOME" $PKGS   # preview
-stow --no-folding -v -d ~/workspace/agent-configs/packages -t "$HOME" $PKGS      # apply
+stow --no-folding -v -d ~/workspace/agent-configs/packages -t "$HOME" $CORE
+stow --no-folding -v -d ~/workspace/agent-configs/catalog/skills -t "$HOME" $SKILLS
+stow --no-folding -v -d ~/workspace/agent-configs/catalog/sidecars -t "$HOME" $SIDECARS
 ```
+
+Add `-n` to preview any command without writing files.
 
 ### Plain copy (`rsync`, no manager installed)
 
 ```bash
-for pkg in $PKGS; do rsync -aiO --dry-run ~/workspace/agent-configs/packages/"$pkg"/ "$HOME"/; done
-for pkg in $PKGS; do rsync -aiO ~/workspace/agent-configs/packages/"$pkg"/ "$HOME"/; done
+for p in $CORE; do rsync -aiO ~/workspace/agent-configs/packages/"$p"/ "$HOME"/; done
+for s in $SKILLS; do rsync -aiO ~/workspace/agent-configs/catalog/skills/"$s"/ "$HOME"/; done
+for c in $SIDECARS; do rsync -aiO ~/workspace/agent-configs/catalog/sidecars/"$c"/ "$HOME"/; done
 ```
 
 ### chezmoi
@@ -60,9 +78,13 @@ for pkg in $PKGS; do rsync -aiO ~/workspace/agent-configs/packages/"$pkg"/ "$HOM
 ```bash
 chezmoi init
 tmp=$(mktemp -d)
-for pkg in $PKGS; do
-  COPYFILE_DISABLE=1 tar -C ~/workspace/agent-configs/packages/"$pkg" -cf "$tmp/$pkg.tar" .
-  chezmoi import --destination "$HOME" "$tmp/$pkg.tar"
+for dir in \
+  $(for p in $CORE; do echo ~/workspace/agent-configs/packages/"$p"; done) \
+  $(for s in $SKILLS; do echo ~/workspace/agent-configs/catalog/skills/"$s"; done) \
+  $(for c in $SIDECARS; do echo ~/workspace/agent-configs/catalog/sidecars/"$c"; done); do
+  name=$(basename "$dir")
+  COPYFILE_DISABLE=1 tar -C "$dir" -cf "$tmp/$name.tar" .
+  chezmoi import --destination "$HOME" "$tmp/$name.tar"
 done
 rm -rf "$tmp"
 chezmoi diff
@@ -74,8 +96,13 @@ chezmoi apply
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\workspace" | Out-Null
 git clone git@github.com:jeremyspofford/agent-configs.git "$HOME\workspace\agent-configs"
-$Pkgs = @("agents", "agents-gemini")
-foreach ($pkg in $Pkgs) { robocopy "$HOME\workspace\agent-configs\packages\$pkg" "$HOME" /E /NJH /NJS }
+$Dirs = @(
+  "$HOME\workspace\agent-configs\packages\agents",
+  "$HOME\workspace\agent-configs\packages\agents-gemini",
+  "$HOME\workspace\agent-configs\catalog\skills\eli5",
+  "$HOME\workspace\agent-configs\catalog\skills\my-writing-style"
+)
+foreach ($d in $Dirs) { robocopy $d "$HOME" /E /NJH /NJS }
 ```
 
 ## Obsidian vault starter (`templates/obsidian-vault/`)
