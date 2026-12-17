@@ -52,5 +52,7 @@ and add only tool-specific scope.
 
 - Platforms: macOS, Linux, WSL, and native Windows (PowerShell).
 - Dotfiles: `~/workspace/dotfiles` (`packages/<topic>/`, plain files with no manager lock-in).
+- Agent configs: `~/workspace/agent-configs` (core rules, selectable catalog of skills, rules, sidecars, and MCP templates) plus optional `~/workspace/agent-configs-private` (personal and host-specific sidecars).
+- Machine-local files (never committed or overwritten): `~/.gitconfig`, `~/.ssh/*`, `~/.secrets`, `*.local` shell or PowerShell overrides, `~/.gemini/config/config.json`, `~/.gemini/config/mcp_config.json`, `~/.gemini/settings.json`, `~/.claude/settings.json`, and `~/.claude/.credentials.json`.
 - Git: conventional commits, fast-forward-only pulls, SSH over HTTPS, delta pager when installed. Machine-local identity overrides live in `~/.gitconfig` (never committed).
 - Tooling: bun over npm/node, TypeScript over JavaScript where supported, Terraform for Infrastructure as Code, YAML frontmatter on Obsidian notes.

@@ -49,21 +49,24 @@ clean() {
 
 core_pkgs=(agents agents-gemini agents-claude)
 selected_skills=(eli5 my-writing-style)
+selected_rules=(git-safety)
 selected_sidecars=(monthly-subscription-check)
 
 selected_dirs=()
 for p in "${core_pkgs[@]}"; do selected_dirs+=("$repo/packages/$p"); done
 for s in "${selected_skills[@]}"; do selected_dirs+=("$repo/catalog/skills/$s"); done
+for r in "${selected_rules[@]}"; do selected_dirs+=("$repo/catalog/rules/$r"); done
 for c in "${selected_sidecars[@]}"; do selected_dirs+=("$repo/catalog/sidecars/$c"); done
 
 seed_existing() {
 	local h=$1
-	mkdir -p "$h/.gemini/config/sidecars/local-job" "$h/.agents/skills/local-skill" "$h/.claude"
+	mkdir -p "$h/.gemini/config/sidecars/local-job" "$h/.agents/skills/local-skill" "$h/.agents/rules" "$h/.claude"
 	printf '{"remoteControlHostname":"keep-host"}\n' >"$h/.gemini/config/config.json"
 	printf '{"mcpServers":{"local":{"command":"keep"}}}\n' >"$h/.gemini/config/mcp_config.json"
 	printf '{"mcpServers":{"local":{"command":"keep"}}}\n' >"$h/.gemini/settings.json"
 	printf '{"local":true}\n' >"$h/.gemini/config/sidecars/local-job/sidecar.json"
 	printf '# local skill\n' >"$h/.agents/skills/local-skill/SKILL.md"
+	printf '# local rule\n' >"$h/.agents/rules/local-rule.md"
 	printf '{"local":true}\n' >"$h/.claude/settings.json"
 }
 
@@ -75,6 +78,8 @@ verify_home() {
 	[[ -f $h/.agents/skills/eli5/SKILL.md ]] || fail "$label: missing selected skill eli5"
 	[[ -f $h/.agents/skills/my-writing-style/SKILL.md ]] || fail "$label: missing selected skill my-writing-style"
 	[[ ! -e $h/.agents/skills/tailor-resume ]] || fail "$label: unselected skill tailor-resume was installed"
+	[[ -f $h/.agents/rules/git-safety.md ]] || fail "$label: missing selected rule git-safety"
+	[[ ! -e $h/.agents/rules/plain-writing.md ]] || fail "$label: unselected rule plain-writing was installed"
 	[[ -f $h/.gemini/GEMINI.md ]] || fail "$label: missing ~/.gemini/GEMINI.md"
 	[[ -f $h/.gemini/config/sidecars/monthly-subscription-check/sidecar.json ]] ||
 		fail "$label: missing selected sidecar monthly-subscription-check"
@@ -90,6 +95,8 @@ verify_home() {
 		fail "$label: unmanaged local sidecar was changed"
 	[[ $(cat "$h/.agents/skills/local-skill/SKILL.md") == "# local skill" ]] ||
 		fail "$label: unmanaged local skill was changed"
+	[[ $(cat "$h/.agents/rules/local-rule.md") == "# local rule" ]] ||
+		fail "$label: unmanaged local rule was changed"
 	[[ $(cat "$h/.claude/settings.json") == '{"local":true}' ]] ||
 		fail "$label: unmanaged ~/.claude/settings.json was changed"
 	ok "$label: selected items applied, unselected omitted, and unmanaged files preserved"
@@ -116,18 +123,22 @@ if [[ $has_stow == 1 ]]; then
 	seed_existing "$home_stow"
 	clean "$home_stow" stow --no-folding -d "$repo/packages" -t "$home_stow" "${core_pkgs[@]}"
 	clean "$home_stow" stow --no-folding -d "$repo/catalog/skills" -t "$home_stow" "${selected_skills[@]}"
+	clean "$home_stow" stow --no-folding -d "$repo/catalog/rules" -t "$home_stow" "${selected_rules[@]}"
 	clean "$home_stow" stow --no-folding -d "$repo/catalog/sidecars" -t "$home_stow" "${selected_sidecars[@]}"
 	[[ -L $home_stow/.agents/AGENTS.md ]] || fail "stow: ~/.agents/AGENTS.md is not a symlink"
 	[[ -L $home_stow/.agents/skills/eli5/SKILL.md ]] || fail "stow: selected skill eli5 is not a symlink"
+	[[ -L $home_stow/.agents/rules/git-safety.md ]] || fail "stow: selected rule git-safety is not a symlink"
 	[[ -L $home_stow/.gemini/GEMINI.md ]] || fail "stow: ~/.gemini/GEMINI.md is not a symlink"
 	[[ ! -L $home_stow/.agents ]] || fail "stow: ~/.agents was folded"
 	[[ ! -L $home_stow/.agents/skills ]] || fail "stow: ~/.agents/skills was folded"
+	[[ ! -L $home_stow/.agents/rules ]] || fail "stow: ~/.agents/rules was folded"
 	[[ ! -L $home_stow/.gemini ]] || fail "stow: ~/.gemini was folded"
 	[[ ! -L $home_stow/.gemini/config ]] || fail "stow: ~/.gemini/config was folded"
 	[[ ! -L $home_stow/.gemini/config/sidecars ]] || fail "stow: ~/.gemini/config/sidecars was folded"
 	[[ ! -L $home_stow/.claude ]] || fail "stow: ~/.claude was folded"
 	clean "$home_stow" stow --no-folding --restow -d "$repo/packages" -t "$home_stow" "${core_pkgs[@]}"
 	clean "$home_stow" stow --no-folding --restow -d "$repo/catalog/skills" -t "$home_stow" "${selected_skills[@]}"
+	clean "$home_stow" stow --no-folding --restow -d "$repo/catalog/rules" -t "$home_stow" "${selected_rules[@]}"
 	clean "$home_stow" stow --no-folding --restow -d "$repo/catalog/sidecars" -t "$home_stow" "${selected_sidecars[@]}"
 	ok "stow: applies selective catalog with --no-folding and restows cleanly"
 	verify_home "$home_stow" "stow"
@@ -136,7 +147,11 @@ if [[ $has_stow == 1 ]]; then
 	[[ -L $home_stow/.agents/skills/my-writing-style/SKILL.md ]] || fail "stow -D: sibling skill was affected"
 	[[ $(cat "$home_stow/.agents/skills/local-skill/SKILL.md") == "# local skill" ]] ||
 		fail "stow -D: unmanaged local skill was affected"
-	ok "stow: uninstalls a single catalog skill cleanly without affecting siblings"
+	clean "$home_stow" stow -D -d "$repo/catalog/rules" -t "$home_stow" git-safety
+	[[ ! -e $home_stow/.agents/rules/git-safety.md ]] || fail "stow -D: git-safety rule was not removed"
+	[[ $(cat "$home_stow/.agents/rules/local-rule.md") == "# local rule" ]] ||
+		fail "stow -D: unmanaged local rule was affected"
+	ok "stow: uninstalls single catalog items cleanly without affecting siblings or local files"
 else
 	ok "stow: skipped (not installed; set REQUIRE_STOW=1 to enforce)"
 fi

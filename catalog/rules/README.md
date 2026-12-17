@@ -10,8 +10,17 @@ catalog/rules/<rule-name>/
       <rule-name>.md
 ```
 
-Example install with GNU Stow:
+## Available rules
+
+| Rule | Focus | Target path |
+|---|---|---|
+| `git-safety` | Fast-forward pulls, PR-only `main`, staged diff checks, conventional commits | `~/.agents/rules/git-safety.md` |
+| `plain-writing` | Plain prose, zero em/en dashes, answer first, concise output | `~/.agents/rules/plain-writing.md` |
+| `security-hygiene` | No secret reading/logging, boundary validation, pinned CI digests | `~/.agents/rules/security-hygiene.md` |
+
+## Install or remove rules (GNU Stow)
 
 ```bash
-stow --no-folding -d ~/workspace/agent-configs/catalog/rules -t "$HOME" <rule-name>
+stow --no-folding -v -d ~/workspace/agent-configs/catalog/rules -t "$HOME" git-safety plain-writing security-hygiene
+stow -D -v -d ~/workspace/agent-configs/catalog/rules -t "$HOME" git-safety
 ```

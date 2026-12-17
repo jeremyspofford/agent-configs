@@ -20,12 +20,14 @@ function Ok([string]$Message) {
 function Seed-Existing([string]$HomeDir) {
     New-Item -ItemType Directory -Force (Join-Path $HomeDir '.gemini\config\sidecars\local-job') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $HomeDir '.agents\skills\local-skill') | Out-Null
+    New-Item -ItemType Directory -Force (Join-Path $HomeDir '.agents\rules') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $HomeDir '.claude') | Out-Null
     Set-Content -Path (Join-Path $HomeDir '.gemini\config\config.json') -Value '{"remoteControlHostname":"keep-host"}' -NoNewline
     Set-Content -Path (Join-Path $HomeDir '.gemini\config\mcp_config.json') -Value '{"mcpServers":{"local":{"command":"keep"}}}' -NoNewline
     Set-Content -Path (Join-Path $HomeDir '.gemini\settings.json') -Value '{"mcpServers":{"local":{"command":"keep"}}}' -NoNewline
     Set-Content -Path (Join-Path $HomeDir '.gemini\config\sidecars\local-job\sidecar.json') -Value '{"local":true}' -NoNewline
     Set-Content -Path (Join-Path $HomeDir '.agents\skills\local-skill\SKILL.md') -Value "# local skill`n" -NoNewline
+    Set-Content -Path (Join-Path $HomeDir '.agents\rules\local-rule.md') -Value "# local rule`n" -NoNewline
     Set-Content -Path (Join-Path $HomeDir '.claude\settings.json') -Value '{"local":true}' -NoNewline
 }
 
@@ -34,6 +36,7 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
         '.agents\AGENTS.md',
         '.agents\skills\eli5\SKILL.md',
         '.agents\skills\my-writing-style\SKILL.md',
+        '.agents\rules\git-safety.md',
         '.gemini\GEMINI.md',
         '.gemini\config\sidecars\monthly-subscription-check\sidecar.json',
         '.claude\CLAUDE.md'
@@ -45,6 +48,9 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
     }
     if (Test-Path -LiteralPath (Join-Path $HomeDir '.agents\skills\tailor-resume')) {
         Fail "$Label`: unselected skill tailor-resume was installed"
+    }
+    if (Test-Path -LiteralPath (Join-Path $HomeDir '.agents\rules\plain-writing.md')) {
+        Fail "$Label`: unselected rule plain-writing was installed"
     }
 
     if ((Get-Content -Raw (Join-Path $HomeDir '.gemini\config\config.json')) -ne '{"remoteControlHostname":"keep-host"}') {
@@ -61,6 +67,9 @@ function Verify-Home([string]$HomeDir, [string]$Label) {
     }
     if ((Get-Content -Raw (Join-Path $HomeDir '.agents\skills\local-skill\SKILL.md')) -ne "# local skill`n") {
         Fail "$Label`: unmanaged local skill was changed"
+    }
+    if ((Get-Content -Raw (Join-Path $HomeDir '.agents\rules\local-rule.md')) -ne "# local rule`n") {
+        Fail "$Label`: unmanaged local rule was changed"
     }
     if ((Get-Content -Raw (Join-Path $HomeDir '.claude\settings.json')) -ne '{"local":true}') {
         Fail "$Label`: unmanaged .claude/settings.json was changed"
@@ -87,6 +96,7 @@ try {
         (Join-Path $repo 'packages\agents-claude'),
         (Join-Path $repo 'catalog\skills\eli5'),
         (Join-Path $repo 'catalog\skills\my-writing-style'),
+        (Join-Path $repo 'catalog\rules\git-safety'),
         (Join-Path $repo 'catalog\sidecars\monthly-subscription-check')
     )
 
