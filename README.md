@@ -105,6 +105,17 @@ $Dirs = @(
 foreach ($d in $Dirs) { robocopy $d "$HOME" /E /NJH /NJS }
 ```
 
+## Uninstall / remove a package or catalog item
+
+- **GNU Stow:**
+  ```bash
+  stow -D -v -d ~/workspace/agent-configs/catalog/skills -t "$HOME" eli5
+  stow -D -v -d ~/workspace/agent-configs/catalog/sidecars -t "$HOME" portfolio-pr-check
+  stow -D -v -d ~/workspace/agent-configs/packages -t "$HOME" agents-claude
+  ```
+- **Plain copy (`rsync` / `robocopy`):** delete the copied target directory or file from `$HOME` manually (copy mode is additive until Fleet tracks hashes).
+- **chezmoi:** `chezmoi destroy <target-path>` (or `chezmoi forget <target-path>` to stop managing while keeping the local file).
+
 ## Obsidian vault starter (`templates/obsidian-vault/`)
 
 `templates/obsidian-vault/` holds a clean, plain-Markdown vault structure (`AGENTS.md`,

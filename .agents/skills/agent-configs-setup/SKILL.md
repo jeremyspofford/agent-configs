@@ -29,31 +29,34 @@ Ask the user:
      - Other agent (Codex, Cursor, OpenCode, etc.): offer to create a thin adapter pointer referencing `~/.agents/AGENTS.md`.
 4. **Selectable catalog items (`catalog/`)**:
    - List each available skill directory under `catalog/skills/` and let the user pick only the ones they want (for example `eli5`, `my-writing-style`, `home-vault`, `tailor-resume`, `interview-prep`).
-   - List each available sidecar under `catalog/sidecars/` (if they use Antigravity) and let the user pick only the ones they want (note that new sidecars start disabled until enabled in the Automations Dashboard).
+   - If they use Antigravity, read `catalog/sidecars/README.md` and list available sidecars with their scope (`generic` vs `personal example`). Remind them to customize repo/brand names and timezone on any personal-example sidecar in their fork or local copy before enabling it in the Automations Dashboard.
    - Check `catalog/rules/` and `catalog/mcps/` for any optional rule packages or secret-free MCP reference templates.
 5. **Obsidian integration**:
    - Ask: "Do you use Obsidian?"
      - **No**: note that Obsidian vault rules in `~/.agents/AGENTS.md` (and adapters) can be trimmed in their local copy or fork, and skip Step 2.
      - **Yes, integrate an existing vault**: ask for the vault path (default `~/Obsidian_Vault`).
      - **Yes, create a new vault with this structure**: ask for the target path (default `~/Obsidian_Vault`).
+   - If the user picks a vault path other than `~/Obsidian_Vault`, note that `~/Obsidian_Vault` in `packages/agents/.agents/AGENTS.md` and the adapter files should be updated to their chosen path (in their fork or a local copy).
 
 ## Step 2: Obsidian vault setup (only if chosen)
 
 ### Option A: Integrate an existing vault (non-destructive)
 1. Inspect the user's vault path read-only. Never delete, move, or rewrite existing notes.
-2. Check which starter pieces are missing:
-   - Root `AGENTS.md` (plus thin `GEMINI.md` / `CLAUDE.md` pointers for their chosen agents)
-   - `AI/` folders (`AI/shared/`, `AI/rules/AGENT-HELP.md`, `AI/Machine/vault_check.py`, and one folder per agent they use)
-   - `Professional/Study/` (optional shared append-only study folder)
+2. Check which starter pieces from `templates/obsidian-vault/` are missing:
+   - Root `AGENTS.md`, plus thin pointers (`GEMINI.md`, `CLAUDE.md`) only for agents chosen in Step 1
+   - `AI/` core files and folders: `AI/INDEX.md`, `AI/SPACES.md`, `AI/shared/`, `AI/rules/AGENT-HELP.md`, `AI/skills/`, `AI/Machine/vault_check.py`, and only the per-agent folders chosen in Step 1 (`AI/gemini/`, `AI/claude/`)
+   - Optional `Professional/INDEX.md` and `Professional/Study/`
+   - Optional daily note template `Personal/Templates/Daily.md` (if they already have a daily template, update the `[[Personal/Templates/Daily]]` link in `AGENTS.md` to point at their existing template instead)
 3. Show the exact list of new files/folders to add and ask for confirmation before writing.
-4. Copy only missing files from `templates/obsidian-vault/`, replace `{{OWNER_NAME}}` with the user's name, and avoid overwriting any existing note.
-5. If the vault already has a different folder layout, explain that `vault_check.py` checks `INDEX.md` coverage in every folder and ask before running or modifying indexes.
+4. Copy only missing files, replace `{{OWNER_NAME}}` with the user's name in `AGENTS.md`, `AI/SPACES.md`, and `AI/rules/AGENT-HELP.md`, and prune links and sections for any unused agent from `AGENTS.md`, `AI/INDEX.md`, and `AI/rules/AGENT-HELP.md`.
+5. If an existing root `INDEX.md` is present, offer to append links to the newly added top-level items (`AGENTS`, chosen agent pointers, `AI/INDEX`, `Professional/INDEX`) rather than overwriting it.
+6. If the vault uses an `INDEX.md` layout, offer to run `python3 <vault>/AI/Machine/vault_check.py <vault>` and report results plainly; if the existing vault does not use `INDEX.md` in every folder, explain what `vault_check.py` checks before running it.
 
 ### Option B: Create a new vault from `templates/obsidian-vault/`
 1. Verify the target directory does not already contain a vault (if it exists and is non-empty, stop and ask).
 2. Copy `templates/obsidian-vault/` to the target path.
 3. Replace `{{OWNER_NAME}}` with the user's name in `AGENTS.md`, `AI/SPACES.md`, and `AI/rules/AGENT-HELP.md`.
-4. Keep only the agent folders matching Step 1 (if removing an unused agent folder like `AI/claude/`, also remove its line from `AI/INDEX.md`, `AGENTS.md`, `INDEX.md`, and `CLAUDE.md`).
+4. Keep only the agent folders matching Step 1. For each unused agent (for example `claude`), remove its folder (`AI/claude/`), root pointer (`CLAUDE.md`), links in `INDEX.md` and `AI/INDEX.md`, prose/table references in `AGENTS.md`, and its section in `AI/rules/AGENT-HELP.md`.
 5. Run the vault checker and verify exit code 0:
    ```bash
    python3 <vault>/AI/Machine/vault_check.py <vault>
